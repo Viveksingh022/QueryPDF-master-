@@ -42,29 +42,24 @@ function UploadArea({ isSubscribed }: { isSubscribed: boolean }) {
       onDrop={async (acceptedFile) => {
         setIsUploading(true);
         const progressInterval = progresSimulation();
+        try {
+          const res = await startUpload(acceptedFile);
+          if (!res) throw new Error("Upload returned no response");
+          const key = res[0]?.key;
+          if (!key) throw new Error("Upload response did not include a key");
 
-        const res = await startUpload(acceptedFile);
-        if (!res) {
-          return toast({
+          clearInterval(progressInterval);
+          setUploadProgress(100);
+          startPolling({ key });
+        } catch {
+          clearInterval(progressInterval);
+          setIsUploading(false);
+          toast({
             title: "Something went wrong",
             description: "Please try again later",
             variant: "destructive",
           });
         }
-        const [fileResponse] = res;
-        const key = fileResponse.key;
-
-        if (!key) {
-          return toast({
-            title: "Something went wrong",
-            description: "Please try again later",
-            variant: "destructive",
-          });
-        }
-
-        clearInterval(progressInterval);
-        setUploadProgress(100);
-        startPolling({ key });
       }}
     >
       {({ getRootProps, getInputProps, acceptedFiles }) => (

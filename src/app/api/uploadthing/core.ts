@@ -2,10 +2,8 @@ import { db } from "@/db";
 import { getKindeServerSession } from "@kinde-oss/kinde-auth-nextjs/server";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { PDFLoader } from "langchain/document_loaders/fs/pdf";
-
 import { OpenAIEmbeddings } from "langchain/embeddings/openai";
 import { PineconeStore } from "langchain/vectorstores/pinecone";
-import { Pinecone } from "@pinecone-database/pinecone";
 import { pinecone } from "@/lib/pinecone";
 import { getUserSubscriptionPlan } from "@/lib/stripe";
 import { PLANS } from "@/app/config/stripe";
@@ -94,6 +92,7 @@ const onUploadComplete = async ({
       });
     }
   } catch (err) {
+    console.error("UPLOAD PROCESSING ERROR:", err);
     await db.file.update({
       data: { uploadStatus: "FAILED" },
       where: { id: createdFile.id },
