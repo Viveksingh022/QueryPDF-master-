@@ -20,8 +20,16 @@ function UploadArea({ isSubscribed }: { isSubscribed: boolean }) {
     onSuccess: (file) => {
       router.push(`/dashboard/${file.id}`);
     },
-    retry: true,
-    retryDelay: 500,
+   retry: 60,
+retryDelay: 500,
+onError: () => {
+  setIsUploading(false);
+  toast({
+    title: "Processing slow hai ya fail ho gaya",
+    description: "Dashboard refresh karke dekho, ya dobara try karo",
+    variant: "destructive",
+  });
+},
   });
   const progresSimulation = () => {
     setUploadProgress(0);
@@ -51,12 +59,13 @@ function UploadArea({ isSubscribed }: { isSubscribed: boolean }) {
           clearInterval(progressInterval);
           setUploadProgress(100);
           startPolling({ key });
-        } catch {
+        } catch (error) {
           clearInterval(progressInterval);
           setIsUploading(false);
           toast({
             title: "Something went wrong",
-            description: "Please try again later",
+            description:
+              error instanceof Error ? error.message : "Please try again later",
             variant: "destructive",
           });
         }

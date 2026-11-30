@@ -58,9 +58,9 @@ function ChatWrapper({ fileId }: ChatWrapperProps) {
         <div className="flex-1 flex flex-col justify-center items-centermb-28">
           <div className="flex flex-col items-center gap-2">
             <XCircle className="h-8 w-8 text-red-500  " />
-            <h3 className="font-semibold text-xl">Too many pages in PDF</h3>
+            <h3 className="font-semibold text-xl">PDF processing failed</h3>
             <p className="text-zinc-500 text-sm">
-              Your <span className="font-medium">Free</span>{" "} plan supports up to 5 pages per PDF
+              Check that the PDF is within your plan&apos;s page limit and contains selectable text, then try again.
             </p>
             <Link href='/dashboard' className="cursor-pointer p-3 rounded-lg mt-2 bg-zinc-200"><div className="flex"><ChevronLeft className="h-4 w-4 mr-1.5 mt-1.5"/> Back</div></Link>
           </div>
