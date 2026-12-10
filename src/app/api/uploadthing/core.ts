@@ -40,7 +40,18 @@ const onUploadComplete = async ({
   });
 
   try {
-    const response = await fetch(file.ufsUrl);
+    let response: Response | undefined;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        response = await fetch(file.ufsUrl);
+        break;
+      } catch (error) {
+        if (attempt === 2) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+      }
+    }
+
+    if (!response) throw new Error("PDF fetch failed after retries");
     if (!response.ok) throw new Error(`PDF fetch failed: ${response.status}`);
     const buffer = Buffer.from(await response.arrayBuffer());
 

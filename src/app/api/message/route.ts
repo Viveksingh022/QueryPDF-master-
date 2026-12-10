@@ -39,6 +39,10 @@ export const POST = async (req: NextRequest) => {
 
   if (!file) return new Response("Not Found", { status: 404 });
 
+  if (file.uploadStatus !== "SUCCESS" && file.uploadStatus !== "FAILED") {
+    return new Response("PDF is still processing", { status: 409 });
+  }
+
   await db.message.create({
     data: {
       text: message,
@@ -48,21 +52,19 @@ export const POST = async (req: NextRequest) => {
     },
   });
 
-  // 1: Vectorize message
-  const embeddings = new OpenAIEmbeddings({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
+  let context = "";
+  if (file.uploadStatus === "SUCCESS") {
+    const embeddings = new OpenAIEmbeddings({
+      apiKey: process.env.OPENAI_API_KEY,
+    });
+    const vectorStore = await PineconeStore.fromExistingIndex(embeddings, {
+      pineconeIndex: pinecone.Index("querypdf"),
+      namespace: file.id,
+    });
+    const results = await vectorStore.similaritySearch(message, 4);
+    context = results.map((result) => result.pageContent).join("\n\n");
+  }
 
-
-  const pineconeIndex = pinecone.Index("querypdf"); // Use a single index name
-
-  const vectorStore = await PineconeStore.fromExistingIndex(embeddings,
-  {
-    pineconeIndex,
-    namespace: file.id,
-  });
-
-  const results = await  vectorStore.similaritySearch(message,4)
   const prevMessage = await db.message.findMany({
     where : {
       fileId
@@ -85,7 +87,9 @@ const formattedPrevMessages = prevMessage.map((msg) => ({
     {
       role: 'system',
       content:
-        'Use the following pieces of context (or previous conversaton if needed) to answer the users question in markdown format.',
+        file.uploadStatus === "FAILED"
+          ? "The PDF could not be processed, so you cannot access its contents. Answer using general knowledge when possible, and be clear that you cannot inspect the PDF."
+          : "Use the provided PDF context and previous conversation to answer the user's question in markdown. If you don't know, say so and don't make up an answer.",
     },
     {
       role: 'user',
@@ -103,7 +107,7 @@ ${formattedPrevMessages.map((message) => {
 \n----------------\n
 
 CONTEXT:
-${results.map((r) => r.pageContent).join('\n\n')}
+${context || "No PDF context is available."}
 
 USER INPUT: ${message}`,
     },

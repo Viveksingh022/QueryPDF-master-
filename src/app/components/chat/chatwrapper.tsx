@@ -2,8 +2,7 @@
 import { trpc } from "@/app/_trpc/client";
 import ChatInput from "./chatInput";
 import Messages from "./messages";
-import { ChevronLeft, Loader2, XCircle } from "lucide-react";
-import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import ChatContextProvider from "./chatContext";
 
 type ChatWrapperProps = {
@@ -52,28 +51,15 @@ function ChatWrapper({ fileId }: ChatWrapperProps) {
         <ChatInput isDisabled />
       </div>
     );
-    if (data?.status === "FAILED")
-    return (
-      <div className="relative min-h-full bg-zinc-50 flex divide-y divide-zinc-200 flex-col justify-between gap-2">
-        <div className="flex-1 flex flex-col justify-center items-centermb-28">
-          <div className="flex flex-col items-center gap-2">
-            <XCircle className="h-8 w-8 text-red-500  " />
-            <h3 className="font-semibold text-xl">PDF processing failed</h3>
-            <p className="text-zinc-500 text-sm">
-              Check that the PDF is within your plan&apos;s page limit and contains selectable text, then try again.
-            </p>
-            <Link href='/dashboard' className="cursor-pointer p-3 rounded-lg mt-2 bg-zinc-200"><div className="flex"><ChevronLeft className="h-4 w-4 mr-1.5 mt-1.5"/> Back</div></Link>
-          </div>
-        </div>
-        <ChatInput isDisabled />
-      </div>
-    );
-
-
   return (
     <ChatContextProvider fileId={fileId}>
     <div className="relative min-h-full bg-zinc-50 divide-y flex divide-zinc-200 flex-col justify-between gap-2">
       <div className="flex flex-col flex-1 justify-between mb-28">
+        {data?.status === "FAILED" && (
+          <p className="p-3 text-center text-sm text-amber-700">
+            PDF processing failed. You can still chat, but answers won&apos;t use the PDF.
+          </p>
+        )}
         <Messages fileId= {fileId}/>
       </div>
       <ChatInput />
