@@ -18,6 +18,23 @@ interface SearchResult {
 function customFilter(result: SearchResult, targetFileName: string): boolean {
   return result.metadata?.fileName === targetFileName;
 }
+
+function isAuthenticationError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    error.status === 401
+  );
+}
+
+function authenticationErrorResponse(): Response {
+  return new Response(
+    "The OpenAI API key is expired or invalid. Update OPENAI_API_KEY and restart the app.",
+    { status: 401 }
+  );
+}
+
 export const POST = async (req: NextRequest) => {
   // endpoint for asking a question to a PDF file
 
@@ -61,7 +78,13 @@ export const POST = async (req: NextRequest) => {
       pineconeIndex: pinecone.Index("querypdf"),
       namespace: file.id,
     });
-    const results = await vectorStore.similaritySearch(message, 4);
+    let results;
+    try {
+      results = await vectorStore.similaritySearch(message, 4);
+    } catch (error) {
+      if (isAuthenticationError(error)) return authenticationErrorResponse();
+      throw error;
+    }
     context = results.map((result) => result.pageContent).join("\n\n");
   }
 
@@ -79,7 +102,9 @@ const formattedPrevMessages = prevMessage.map((msg) => ({
   role: msg.isUserMessage ? "user" as const : "assistant" as const,
   content: msg.text
 }))
- const response = await openai.chat.completions.create({
+ let response;
+ try {
+   response = await openai.chat.completions.create({
   model: "gpt-3.5-turbo",
   temperature : 0,
   stream : true,
@@ -112,7 +137,11 @@ ${context || "No PDF context is available."}
 USER INPUT: ${message}`,
     },
   ],
-})
+   });
+ } catch (error) {
+   if (isAuthenticationError(error)) return authenticationErrorResponse();
+   throw error;
+ }
 const stream = OpenAIStream(response, {
   async onCompletion(completion) {
     await db.message.create({

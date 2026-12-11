@@ -42,7 +42,8 @@ function ChatContextProvider({ fileId, children }: Props) {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to send message");
+        const errorMessage = await response.text();
+        throw new Error(errorMessage || "Failed to send message");
       }
 
       return response.body;
@@ -183,12 +184,18 @@ function ChatContextProvider({ fileId, children }: Props) {
           )
         }
       },
-    onError: (_, __, context) => {
+    onError: (error, __, context) => {
       setMessage(backupMessage.current);
       utils.getFileMessages.setData(
         { fileId },
         { messages: context?.previousMessages ?? [] }
       );
+      toast({
+        title: "There was a problem sending this message",
+        description:
+          error instanceof Error ? error.message : "Failed to send message",
+        variant: "destructive",
+      });
     },
     onSettled: async () => {
       setIsLoading(false);
